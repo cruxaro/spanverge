@@ -100,6 +100,8 @@ h4 { margin-bottom: .5rem; font-size: .9rem; }
 .span-name strong, .span-name span { display: block; overflow-wrap: anywhere; }
 .span-name strong { font-size: .88rem; }
 .span-name span { font: .75rem var(--mono); color: var(--quiet); margin-top: .12rem; }
+.span-name .row-status { color: var(--bar-color); font-size: .71rem; font-weight: 700; }
+.span-name .row-status:empty { display: none; }
 .span-name[aria-pressed="true"] { background: #dfede3; box-shadow: inset 3px 0 var(--anchor); }
 .track { min-width: 0; overflow: hidden; position: relative; border-left: 1px solid var(--line); background: #f8f9f4; }
 .track::before { content: ""; position: absolute; inset: 0; width: 75%; border-right: 1px solid #e0e5dc; pointer-events: none; }

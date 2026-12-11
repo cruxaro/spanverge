@@ -29,7 +29,7 @@ function integer(value, minimum, maximum, name) {
 
 function id(value, width, name) {
   requireInput(typeof value === 'string' && value.length === width && /^[0-9a-f]+$/i.test(value) && !/^0+$/.test(value),
-    name + ' must be ' + width + ' nonzero hexadecimal digits.');
+    name + ' must have ' + width + ' hexadecimal digits and cannot be all zero.');
   return value.toLowerCase();
 }
 
@@ -41,7 +41,7 @@ function string(value, name, maximum = 200) {
 
 function relevantAttributes(resource) {
   const values = new Map();
-  const names = new Set(['service.name', 'service.instance.id', 'spanverge.clock.domain', 'host.id', 'process.pid']);
+  const names = new Set(['service.name', 'service.namespace', 'service.instance.id', 'spanverge.clock.domain', 'host.id', 'process.pid']);
   for (const entry of list(resource?.attributes ?? [], 512, 'Resource attributes')) {
     if (entry && names.has(entry.key) && !values.has(entry.key)) {
       const raw = entry.value?.stringValue ?? entry.value?.intValue;
@@ -54,13 +54,16 @@ function relevantAttributes(resource) {
 
 function resourceIdentity(resource, groupIndex) {
   const attributes = relevantAttributes(resource);
-  const service = attributes.get('service.name') ?? 'Unknown service';
+  const name = attributes.get('service.name');
+  const service = name ?? 'Unknown service';
   const override = attributes.get('spanverge.clock.domain');
   const instance = attributes.get('service.instance.id');
   const host = attributes.get('host.id');
   const process = attributes.get('process.pid');
   if (override) return { service, clock: 'explicit:' + override };
-  if (instance) return { service, clock: 'instance:' + JSON.stringify([service, instance]) };
+  if (name && instance) return {
+    service, clock: 'instance:' + JSON.stringify([attributes.get('service.namespace') ?? '', name, instance]),
+  };
   if (host && process) return { service, clock: 'process:' + JSON.stringify([host, process]) };
   return { service, clock: 'resource:' + (groupIndex + 1) };
 }
@@ -98,7 +101,7 @@ function readClockOffsets(input, clocks) {
   const offsets = new Map();
   for (const item of list(input ?? [], 256, 'Clock offsets')) {
     const raw = record(item, 'Clock offset');
-    const key = string(raw.clock, 'Clock key', 260);
+    const key = string(raw.clock, 'Clock key', 640);
     requireInput(clocks.has(key) && !offsets.has(key), 'Clock offset must name an imported clock once.');
     offsets.set(key, {
       correction: integer(raw.correctionNs, -maxClockCorrection, maxClockCorrection, 'Clock correction'),
@@ -147,9 +150,9 @@ export function importTrace(input) {
   list(otlp.resourceSpans, 256, 'resourceSpans').forEach((resourceSpans, groupIndex) => {
     const group = record(resourceSpans, 'Resource group');
     const identity = resourceIdentity(group.resource, groupIndex);
-    for (const scopeSpans of list(group.scopeSpans, 128, 'scopeSpans')) {
+    for (const scopeSpans of list(group.scopeSpans ?? [], 128, 'scopeSpans')) {
       const scope = record(scopeSpans, 'Scope group');
-      for (const entry of list(scope.spans, 2500, 'Spans')) {
+      for (const entry of list(scope.spans ?? [], 2500, 'Spans')) {
         requireInput(++count <= 2500, 'A file can contain up to 2,500 span records.');
         const span = readSpan(entry, identity);
         clocks.add(span.clock);

@@ -120,7 +120,8 @@ function lane(row, { low, high }) {
   block.style.width = Math.max(0, end - start) + '%';
   const name = element('button', {
     type: 'button', class: 'span-name', 'data-span': row.id, 'aria-pressed': String(row.id === chosen),
-  }, element('strong', {}, row.name), element('span', {}, row.service + ' · ' + ms(row.duration)));
+  }, element('strong', {}, row.name), element('span', {}, row.service + ' · ' + ms(row.duration)),
+  element('span', { class: 'row-status ' + tone }, !row.aligned ? 'Unaligned clock' : isAnchor ? 'Anchor' : row.candidate ? 'Path candidate' : ''));
   const track = element('div', { class: 'track', 'aria-hidden': 'true' },
     out ? element('span', { class: 'outside' }, 'Outside view') : block);
   return element('div', { class: 'lane' }, name, track);
@@ -137,8 +138,8 @@ function renderTimeline(bounds) {
   const ticks = Array.from({ length: 5 }, (_, index) =>
     element('span', {}, ms(bounds.low + (bounds.high - bounds.low) * BigInt(index) / 4n)));
   const heading = element('div', { class: 'lane axis' }, element('span', {}, 'Operation'), element('div', { class: 'ticks' }, ticks));
-  target.replaceChildren(heading, rows.length ? rows.map(row => lane(row, bounds))
-    : element('p', { class: 'empty' }, 'No spans match this filter.'));
+  target.replaceChildren(heading, ...(rows.length ? rows.map(row => lane(row, bounds))
+    : [element('p', { class: 'empty' }, 'No spans match this filter.')]));
   byId('page').hidden = visible.length <= pageSize;
   byId('previous').disabled = page === 0;
   byId('next').disabled = (page + 1) * pageSize >= visible.length;
@@ -154,7 +155,10 @@ function waitItem(wait, owner) {
   const window = ms(wait.start - owner.start) + ' to ' + ms(wait.end - owner.start);
   const list = wait.candidates.map(candidate => {
     const row = rowsById.get(candidate.spanId);
-    const relation = element('strong', { class: candidate.outcome === 'possible-last' ? 'candidate' : 'relation' }, outcomes[candidate.outcome]);
+    const pathWinner = wait.pathWinners.includes(candidate.spanId);
+    const outcome = wait.onPath && candidate.outcome === 'possible-last' && !pathWinner
+      ? 'Local candidate only' : outcomes[candidate.outcome];
+    const relation = element('strong', { class: pathWinner ? 'candidate' : 'relation' }, outcome);
     let timing;
     if (candidate.finish) {
       const nominal = ms(candidate.finish.nominal - owner.start);
@@ -181,7 +185,7 @@ function renderInspector() {
   const row = rowsById.get(chosen);
   const parent = rowsById.get(row.parent);
   const waits = report.waits.filter(wait => wait.waiter === row.id);
-  const awaitedBy = report.waits.filter(wait => wait.onPath && wait.winners.includes(row.id) && wait.waiter !== row.id);
+  const awaitedBy = report.waits.filter(wait => wait.pathWinners.includes(row.id) && wait.waiter !== row.id);
   const inspector = byId('inspector');
   inspector.replaceChildren(
     element('div', { class: 'evidence-block' },

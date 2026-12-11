@@ -5,7 +5,7 @@ const port = Number(process.env.SPANVERGE_PORT ?? 8078);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Choose a port between 1024 and 65535.');
 const host = '127.0.0.1:' + port;
 const assets = new Map();
-for (const name of ['index.html', 'styles.css', 'app.js', 'import.js', 'analyze.js', 'example.js']) {
+for (const name of ['index.html', 'styles.css', 'app.js', 'import.js', 'analyze.js', 'clock-path.js', 'example.js']) {
   const body = await readFile(new URL('./public/' + name, import.meta.url));
   const type = name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : 'text/javascript';
   assets.set('/' + name, { body, type: type + '; charset=utf-8' });

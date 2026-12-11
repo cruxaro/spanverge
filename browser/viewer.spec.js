@@ -14,7 +14,7 @@ test('inspects a parallel wait, narrows the timeline and exports the candidate e
   await expect(page.locator('[data-span="' + spanId(4) + '"] + .track .bar.path')).toHaveCount(1);
   await page.screenshot({ path: info.outputPath('trace-desktop.png'), fullPage: true });
 
-  const waiter = page.getByRole('button', { name: 'Quote dispatch tax dispatch · 42 ms' });
+  const waiter = page.getByRole('button', { name: 'Quote dispatch tax dispatch · 42 ms Path candidate' });
   await expect(waiter).toBeVisible();
   await waiter.click();
   await inspector.getByRole('button', { name: 'Analyze this span' }).click();
@@ -28,7 +28,7 @@ test('inspects a parallel wait, narrows the timeline and exports the candidate e
   const download = await saving;
   const report = JSON.parse(await readFile(await download.path(), 'utf8'));
   expect(report.anchor).toBe(spanId(4));
-  expect(report.waits.some(wait => wait.onPath && wait.winners.includes(spanId(5)))).toBe(true);
+  expect(report.waits.some(wait => wait.onPath && wait.pathWinners.includes(spanId(5)))).toBe(true);
   expect(report.rows.find(row => row.id === spanId(4)).duration).toBe('42000000');
 });
 

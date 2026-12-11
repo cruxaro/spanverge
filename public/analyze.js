@@ -1,4 +1,7 @@
+import { compatibleClocks, finishConditions } from './clock-path.js';
+
 const maxPathVisits = 4000;
+const maxClockWork = 1_200_000;
 const maximum = (a, b) => a > b ? a : b;
 const minimum = (a, b) => a < b ? a : b;
 const bigOrder = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -98,7 +101,10 @@ function inspectWindow(owner, window, trace, offsets) {
       && (item.finish.low <= window.start || item.finish.high > window.end));
   const latest = eligible.reduce((value, item) => value === null ? item.nominal : maximum(value, item.nominal), null);
   const trailingGap = window.type === 'recorded' && latest !== null && latest < window.end ? window.end - latest : 0n;
-  return { traceId: trace.id, waiter: owner.id, ...window, candidates: results, winners, incomplete, trailingGap };
+  return {
+    traceId: trace.id, waiter: owner.id, ...window, candidates: results, winners,
+    pathWinners: [], incomplete, trailingGap,
+  };
 }
 
 function envelope(trace, spans, children, offsets, anchor) {
@@ -112,24 +118,29 @@ function envelope(trace, spans, children, offsets, anchor) {
     evidence.push(...inspected);
   }
 
-  const todo = [{ id: anchor.id, start: anchor.start, end: anchor.end, parents: [] }];
+  const todo = [{ id: anchor.id, start: anchor.start, end: anchor.end, parents: [], clockBranch: null }];
   const paths = new Map();
   const reached = new Set();
   const pathWarnings = new Set();
+  const clockBudget = { left: maxClockWork };
   for (let index = 0; index < todo.length; index++) {
     const current = todo[index];
     const span = trace.spans.get(current.id);
     const key = current.id + '/' + current.start + '/' + current.end;
-    if (reached.has(key)) continue;
-    reached.add(key);
-    if (!paths.has(current.id)) paths.set(current.id, []);
-    paths.get(current.id).push({ start: current.start, end: current.end });
+    if (!reached.has(key)) {
+      reached.add(key);
+      if (!paths.has(current.id)) paths.set(current.id, []);
+      paths.get(current.id).push({ start: current.start, end: current.end });
+    }
 
     for (const window of windows.get(span.id)) {
       const start = maximum(window.start, current.start);
       const end = minimum(window.end, current.end);
       if (start >= end) continue;
       window.onPath = true;
+      const contenders = window.candidates
+        .filter(item => item.outcome === 'possible-last' || item.outcome === 'earlier-completion')
+        .map(item => trace.spans.get(item.spanId));
       for (const id of window.winners) {
         if (current.parents.includes(id) || span.id === id) {
           pathWarnings.add('A cycle in wait evidence prevents a complete path.');
@@ -144,7 +155,20 @@ function envelope(trace, spans, children, offsets, anchor) {
         if (!clock) continue;
         const childStart = maximum(child.start, start - clock.shift - clock.error);
         const childEnd = minimum(child.end, end - clock.shift + clock.error);
-        if (childStart < childEnd) todo.push({ id, start: childStart, end: childEnd, parents: [...current.parents, span.id] });
+        if (childStart > childEnd || childStart === childEnd && child.start !== child.end) continue;
+        const conditions = finishConditions(span, window, child, contenders);
+        const branch = conditions.length ? { conditions, previous: current.clockBranch } : current.clockBranch;
+        const compatible = conditions.length ? compatibleClocks(branch, offsets, clockBudget) : true;
+        if (compatible === null) {
+          pathWarnings.add('Clock constraint analysis reached its bound. Some path alternatives are unexpanded.');
+          continue;
+        }
+        if (!compatible) {
+          pathWarnings.add('Some local finish candidates conflict with clock evidence elsewhere on the same path.');
+          continue;
+        }
+        if (!window.pathWinners.includes(id)) window.pathWinners.push(id);
+        todo.push({ id, start: childStart, end: childEnd, parents: [...current.parents, span.id], clockBranch: branch });
       }
     }
   }
@@ -214,6 +238,11 @@ export function analyze(dataset, traceId, requestedAnchor) {
   if (affected.some(window => window.incomplete)) warnings.push({
     code: 'incomplete-wait', detail: 'Some waits lack usable completion evidence or disagree with the recorded resume.',
   });
+  const alternatives = affected.filter(window => window.winners.length > 1);
+  if (alternatives.length) warnings.push({
+    code: 'alternative-completions', count: alternatives.length,
+    detail: 'Some waits have multiple possible last completions because finish times tie or clock bounds overlap.',
+  });
   if (affected.some(window => window.type === 'inferred')) warnings.push({
     code: 'inferred-wait', detail: 'Contained request-response spans suggest waits. Trace parentage does not establish blocking.',
   });
@@ -221,6 +250,9 @@ export function analyze(dataset, traceId, requestedAnchor) {
 
   return {
     version: 1, traceId, anchor: anchor.id, rootIds: roots.map(span => span.id),
+    clockOffsets: [...offsets].sort(([a], [b]) => a.localeCompare(b)).map(([clock, value]) => ({
+      clock, correctionNs: value.correction, uncertaintyNs: value.error,
+    })),
     rows: rows.map(row => ({ ...row, candidate: paths.has(row.id) && row.id !== anchor.id, pathIntervals: paths.get(row.id) ?? [] })),
     waits: evidence.map(window => ({ ...window, onPath: Boolean(window.onPath) })),
     warnings,

@@ -97,3 +97,50 @@ test('matches exhaustive feasible finish order across several independent clocks
     }
   }
 });
+
+test('rules out a locally possible nested winner that contradicts the outer clock choice', () => {
+  const root = { id: 'root', parent: null, start: 0n, end: 30n, links: [], kind: 'SERVER', clock: 'root' };
+  const child = (id, end, clock, parent = 'root') => ({ ...root, id, parent, end: BigInt(end), kind: 'CLIENT', clock });
+  const spans = [root, child('a', 22, 'root'), child('b', 20, 'b'), child('c', 8, 'root', 'b'), child('d', 8, 'b', 'b')];
+  const waits = new Map([
+    ['root', [{ type: 'recorded', start: 1n, end: 30n, targets: ['a', 'b'] }]],
+    ['b', [{ type: 'recorded', start: 2n, end: 15n, targets: ['c', 'd'] }]],
+  ]);
+  const offsets = new Map([['root', { correction: 0n, error: 0n }], ['b', { correction: 0n, error: 3n }]]);
+  const trace = { id: 'test', spans: new Map(spans.map(span => [span.id, span])), waits };
+  const report = analyze({ traces: new Map([['test', trace]]), offsets }, 'test');
+  const nested = report.waits.find(wait => wait.waiter === 'b');
+  assert.deepEqual(report.waits.find(wait => wait.waiter === 'root').pathWinners, ['a', 'b']);
+  assert.deepEqual(nested.winners, ['c', 'd']);
+  assert.deepEqual(nested.pathWinners, ['d']);
+  assert.equal(report.rows.find(row => row.id === 'c').candidate, false);
+  assert.match(report.warnings.find(item => item.code === 'path-boundary').detail, /conflict/);
+});
+
+test('includes an instantaneous completion within a recorded wait', () => {
+  const raw = exampleFile();
+  const tax = raw.otlp.resourceSpans[0].scopeSpans[0].spans[3];
+  tax.startTimeUnixNano = tax.endTimeUnixNano;
+  raw.waits = raw.waits.filter(event => event.waiterSpanId !== spanId(4));
+  const report = analyze(importTrace(raw), orderTrace);
+  assert.deepEqual(report.waits.find(wait => wait.waiter === report.anchor).pathWinners, [spanId(4)]);
+  const milestone = report.rows.find(row => row.id === spanId(4));
+  assert.equal(milestone.duration, 0n);
+  assert.equal(milestone.candidate, true);
+  assert.deepEqual(milestone.pathIntervals, [{ start: milestone.end, end: milestone.end }]);
+});
+
+test('does not align equal instance IDs in different service namespaces', () => {
+  const raw = exampleFile();
+  const [gateway, tax] = raw.otlp.resourceSpans;
+  const attributes = namespace => [
+    { key: 'service.namespace', value: { stringValue: namespace } },
+    { key: 'service.name', value: { stringValue: 'processor' } },
+    { key: 'service.instance.id', value: { stringValue: '1' } },
+  ];
+  gateway.resource.attributes = attributes('dispatch');
+  tax.resource.attributes = attributes('tax');
+  const report = analyze(importTrace(raw.otlp), orderTrace);
+  assert.equal(report.rows.find(row => row.id === spanId(5)).aligned, false);
+  assert(!report.waits.some(wait => wait.waiter === spanId(4)));
+});

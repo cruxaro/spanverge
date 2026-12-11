@@ -4,7 +4,7 @@
 
 Import a JSON object with `resourceSpans[].scopeSpans[].spans[]`. The reader uses trace and span IDs, optional parent IDs, names, kind enums, start and end times, links, and reported dropped links. Unknown fields are ignored. IDs use the hexadecimal OTLP representation. Times use decimal strings in Unix nanoseconds. Safe JSON integers are accepted for small synthetic times. A file may contain up to 2,500 records, 32 links per record, and 5 MB of UTF-8 input. Each span can last up to seven days. Repeated identical normalized records are coalesced, and conflicting IDs within a trace reject the file.
 
-Resources supply clock and service identity. The explicit resource attribute `spanverge.clock.domain` takes priority and includes the prefix `explicit:` in the inspector. Otherwise the clock key derives from service name and instance, host and process, or the one-based resource group index. The displayed clock key is exact.
+Resources supply clock and service identity. The explicit resource attribute `spanverge.clock.domain` takes priority and includes the prefix `explicit:` in the inspector. Otherwise the clock key derives from service namespace, name and instance, host and process, or the one-based resource group index. The displayed clock key is exact.
 
 ## Version 1 evidence wrapper
 
@@ -25,6 +25,6 @@ Waits model waiting for all referenced spans. A waiter can have up to 64 distinc
 
 The export identifies its trace and anchor, records aligned and raw offsets, keeps structural edges and clock evidence in the span rows, and shows all modeled waits with candidate outcomes. Every absolute and relative nanosecond integer is a decimal string. Path intervals use each row's original clock axis.
 
-A candidate denotes a feasible last observed completion under the available wait and clock model. Where evidence is incomplete or only inferred, use it as a hypothesis. Waits for disjoint time windows can each contribute to a single path. Overlapping completions remain parallel alternatives. Candidate durations must not be summed as request latency.
+A local candidate denotes a feasible last observed completion under the available wait and clock model. A path candidate also satisfies shared-clock finish-order constraints on the nested branch used to reach it. A bounded analysis can leave alternatives unexpanded, which the report labels. Where evidence is incomplete or only inferred, use it as a hypothesis. Waits for disjoint time windows can each contribute to a single path. Overlapping completions remain parallel alternatives. Candidate durations must not be summed as request latency.
 
 The browser processes the files locally and keeps them in session memory. The loopback server serves static assets only. The analysis includes names and IDs from the uploaded trace. Review it before sharing.
