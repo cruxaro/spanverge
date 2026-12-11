@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "otlp": {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "dispatch"
+              }
+            },
+            {
+              "key": "spanverge.clock.domain",
+              "value": {
+                "stringValue": "gateway"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "dispatch.example"
+            },
+            "spans": [
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000001",
+                "name": "POST /dispatch",
+                "kind": 2,
+                "startTimeUnixNano": "1768520400000000000",
+                "endTimeUnixNano": "1768520400120000000"
+              },
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000002",
+                "name": "Load routing rules",
+                "kind": 1,
+                "startTimeUnixNano": "1768520400009000000",
+                "endTimeUnixNano": "1768520400036000000",
+                "parentSpanId": "0000000000000001"
+              },
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000003",
+                "name": "Reserve stock",
+                "kind": 3,
+                "startTimeUnixNano": "1768520400024000000",
+                "endTimeUnixNano": "1768520400086000000",
+                "parentSpanId": "0000000000000001"
+              },
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000004",
+                "name": "Quote dispatch tax",
+                "kind": 3,
+                "startTimeUnixNano": "1768520400050000000",
+                "endTimeUnixNano": "1768520400092000000",
+                "parentSpanId": "0000000000000001"
+              },
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000008",
+                "name": "Enqueue confirmation",
+                "kind": 4,
+                "startTimeUnixNano": "1768520400105000000",
+                "endTimeUnixNano": "1768520400109000000",
+                "parentSpanId": "0000000000000001"
+              },
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000009",
+                "name": "Metrics rollup",
+                "kind": 1,
+                "startTimeUnixNano": "1768520400134000000",
+                "endTimeUnixNano": "1768520400248000000",
+                "parentSpanId": "0000000000000008"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "tax"
+              }
+            },
+            {
+              "key": "spanverge.clock.domain",
+              "value": {
+                "stringValue": "tax"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "dispatch.example"
+            },
+            "spans": [
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000005",
+                "name": "Tax service",
+                "kind": 2,
+                "startTimeUnixNano": "1768520400072000000",
+                "endTimeUnixNano": "1768520400107000000",
+                "parentSpanId": "0000000000000004"
+              },
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000006",
+                "name": "Read tax rules",
+                "kind": 3,
+                "startTimeUnixNano": "1768520400084000000",
+                "endTimeUnixNano": "1768520400103000000",
+                "parentSpanId": "0000000000000005"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "warehouse"
+              }
+            },
+            {
+              "key": "spanverge.clock.domain",
+              "value": {
+                "stringValue": "warehouse"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "dispatch.example"
+            },
+            "spans": [
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "0000000000000007",
+                "name": "Stock reservation",
+                "kind": 2,
+                "startTimeUnixNano": "1768520400020000000",
+                "endTimeUnixNano": "1768520400075000000",
+                "parentSpanId": "0000000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "notifications"
+              }
+            },
+            {
+              "key": "spanverge.clock.domain",
+              "value": {
+                "stringValue": "mail"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "dispatch.example"
+            },
+            "spans": [
+              {
+                "traceId": "7df43332677944afa28070f26d1c4b8d",
+                "spanId": "000000000000000a",
+                "name": "Confirm dispatch",
+                "kind": 5,
+                "startTimeUnixNano": "1768520400163000000",
+                "endTimeUnixNano": "1768520400215000000",
+                "links": [
+                  {
+                    "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                    "spanId": "0000000000000008"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "legacy adapter"
+              }
+            },
+            {
+              "key": "spanverge.clock.domain",
+              "value": {
+                "stringValue": "legacy"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "dispatch.example"
+            },
+            "spans": [
+              {
+                "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+                "spanId": "000000000000000b",
+                "name": "Retry delivery estimate",
+                "kind": 1,
+                "startTimeUnixNano": "1768520400017000000",
+                "endTimeUnixNano": "1768520400058000000",
+                "parentSpanId": "0000000000000063"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "clockOffsets": [
+    {
+      "clock": "explicit:gateway",
+      "correctionNs": "0",
+      "uncertaintyNs": "0"
+    },
+    {
+      "clock": "explicit:tax",
+      "correctionNs": "-18000000",
+      "uncertaintyNs": "1000000"
+    },
+    {
+      "clock": "explicit:warehouse",
+      "correctionNs": "8000000",
+      "uncertaintyNs": "1000000"
+    }
+  ],
+  "waits": [
+    {
+      "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+      "waiterSpanId": "0000000000000001",
+      "startOffsetNs": "42000000",
+      "resumeOffsetNs": "92000000",
+      "forSpanIds": [
+        "0000000000000003",
+        "0000000000000004"
+      ]
+    },
+    {
+      "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+      "waiterSpanId": "0000000000000004",
+      "startOffsetNs": "3000000",
+      "resumeOffsetNs": "42000000",
+      "forSpanIds": [
+        "0000000000000005"
+      ]
+    },
+    {
+      "traceId": "4f5bdb9cd8064e71bc98f08c813f0e2a",
+      "waiterSpanId": "0000000000000005",
+      "startOffsetNs": "9000000",
+      "resumeOffsetNs": "31000000",
+      "forSpanIds": [
+        "0000000000000006"
+      ]
+    }
+  ]
+}

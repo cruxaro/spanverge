@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Spanverge</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span aria-hidden="true"></span>Spanverge</a>
+    <div class="actions">
+      <button type="button" id="example">Load example</button>
+      <button type="button" id="import">Import trace</button>
+      <button type="button" class="primary" id="export">Export analysis</button>
+      <input id="file" hidden type="file" accept=".json,application/json" aria-label="Trace file">
+    </div>
+  </header>
+
+  <main>
+    <header class="trace-header">
+      <div>
+        <p id="filename" class="filename"></p>
+        <h1 id="name">Trace analysis</h1>
+      </div>
+      <div class="picker">
+        <label for="trace">Trace</label>
+        <select id="trace"></select>
+      </div>
+      <dl id="metrics" class="metrics"></dl>
+    </header>
+    <p id="notice" role="status" hidden></p>
+    <div class="workspace">
+      <section class="timeline section" aria-labelledby="timeline-heading">
+        <div class="section-head">
+          <h2 id="timeline-heading">Timeline</h2>
+          <div class="timeline-tools">
+            <label>Filter spans <input type="search" id="filter" maxlength="100" placeholder="Name or service"></label>
+            <label>Bounds <select id="bounds"><option value="all">All spans</option><option value="anchor">Anchor</option></select></label>
+            <label class="check"><input type="checkbox" id="path-only"> Path only</label>
+          </div>
+        </div>
+        <div class="legend" aria-label="Timeline colors">
+          <span class="key anchor">Anchor</span>
+          <span class="key path">Path candidate</span>
+          <span class="key observed">Other span</span>
+          <span class="key skew">Unaligned</span>
+        </div>
+        <div id="waterfall" class="waterfall"></div>
+        <div id="page" class="pagination" hidden>
+          <span id="rows"></span>
+          <div class="actions"><button type="button" id="previous">Previous</button><button type="button" id="next">Next</button></div>
+        </div>
+      </section>
+
+      <aside class="section inspector" aria-labelledby="inspect-heading">
+        <div class="section-head"><h2 id="inspect-heading">Span evidence</h2></div>
+        <div id="inspector"></div>
+      </aside>
+
+      <section class="section findings" aria-labelledby="findings-heading">
+        <div class="section-head"><h2 id="findings-heading">Analysis notes</h2></div>
+        <ul id="warnings"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
