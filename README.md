@@ -6,6 +6,11 @@ Spanverge opens saved distributed traces and shows which recorded completions ma
 
 Use Node.js 24 or newer.
 
+Download the [private v0.1.0 source archive](https://github.com/cruxaro/spanverge/releases/tag/v0.1.0)
+and its `SHA256SUMS` with an account that can access the repository. Run
+`shasum -a 256 -c SHA256SUMS` before extraction. The commands below start the
+viewer from the extracted directory or a checkout.
+
 ```sh
 npm start
 ```
